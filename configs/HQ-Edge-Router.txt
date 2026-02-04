@@ -1,0 +1,97 @@
+!
+! HQ-Edge-Router Configuration
+! Apex Corp Enterprise Network
+! Last modified: January 2026
+!
+
+version 15.1
+service timestamps debug datetime msec
+service timestamps log datetime msec
+no service password-encryption
+!
+hostname HQ-Edge-Router
+!
+boot-start-marker
+boot-end-marker
+!
+enable secret 5 $1$mERr$hx5rVt7rPNoS4wqbXKX7m0
+!
+no aaa new-model
+!
+no ip domain lookup
+ip cef
+!
+!
+interface GigabitEthernet0/0
+ no shutdown
+ no ip address
+!
+interface GigabitEthernet0/0.10
+ description Management VLAN
+ encapsulation dot1Q 10
+ ip address 172.16.10.1 255.255.255.0
+!
+interface GigabitEthernet0/0.20
+ description Operations VLAN
+ encapsulation dot1Q 20
+ ip address 172.16.20.1 255.255.255.0
+!
+interface GigabitEthernet0/0.50
+ description Servers VLAN
+ encapsulation dot1Q 50
+ ip address 172.16.50.1 255.255.255.0
+!
+interface Serial0/0/0
+ description WAN Link to Karachi Branch
+ ip address 10.0.0.1 255.255.255.252
+ ip access-group BRANCH-SECURITY in
+ clock rate 128000
+!
+interface Serial0/0/1
+ description WAN Link to Islamabad Branch
+ ip address 10.0.0.5 255.255.255.252
+ ip access-group BRANCH-SECURITY in
+ clock rate 128000
+!
+interface Serial0/1/0
+ description WAN Link to Peshawar Branch
+ ip address 10.0.0.9 255.255.255.252
+ ip access-group BRANCH-SECURITY in
+ clock rate 128000
+!
+router ospf 1
+ network 10.0.0.0 0.0.0.3 area 0
+ network 10.0.0.4 0.0.0.3 area 0
+ network 10.0.0.8 0.0.0.3 area 0
+ network 172.16.10.0 0.0.0.255 area 0
+ network 172.16.20.0 0.0.0.255 area 0
+ network 172.16.50.0 0.0.0.255 area 0
+!
+ip forward-protocol nd
+!
+no ip http server
+no ip http secure-server
+!
+ip dhcp excluded-address 172.16.10.1
+ip dhcp excluded-address 172.16.20.1
+!
+ip dhcp pool VLAN10-POOL
+ network 172.16.10.0 255.255.255.0
+ default-router 172.16.10.1
+ dns-server 172.16.50.12
+!
+ip dhcp pool VLAN20-POOL
+ network 172.16.20.0 255.255.255.0
+ default-router 172.16.20.1
+ dns-server 172.16.50.12
+!
+ip access-list extended BRANCH-SECURITY
+ permit tcp any host 172.16.50.10 eq www
+ permit udp any host 172.16.50.12 eq domain
+ deny ip any host 172.16.50.11
+ permit ip any any
+
+!
+scheduler allocate 20000 1000
+!
+end
